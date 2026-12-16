@@ -5,6 +5,7 @@ import { createStorageThumbnail, thumbnailPath } from "./storageThumbnails.js";
 import { archiveDocumentAttachments, getSupportingDocuments, maxMaintenanceDocuments } from "./documentAttachments.js";
 import { parseWeeklyBankAmounts } from "./weeklyBankAmounts.js";
 import { archiveFineDocuments, getFineDocuments } from "./fineDocuments.js";
+import { wrapSupabaseStorage } from "./nas-storage.js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "";
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -40,14 +41,14 @@ const hasValidSupabaseUrl = (() => {
 export const isSupabaseConfigured = Boolean(hasValidSupabaseUrl && supabasePublishableKey);
 
 export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabasePublishableKey, {
+  ? wrapSupabaseStorage(createClient(supabaseUrl, supabasePublishableKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
       },
       global: { fetch: noStoreFetch },
-    })
+    }), { url: import.meta.env.VITE_NAS_STORAGE_URL, app: "fleet" })
   : null;
 
 const appRealtimeTables = ({ userId, isAdmin }) => {
